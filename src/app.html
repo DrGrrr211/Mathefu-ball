@@ -257,11 +257,30 @@ function norm(s){return String(s).toLowerCase().replace(/ä/g,'ae').replace(/ö/
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);
  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 function parseNum(s){s=String(s).trim().replace(/^x\s*=\s*/i,'').replace(/\s/g,'').replace(/[−–]/g,'-').replace(',','.');return /^-?\d+(\.\d+)?$/.test(s)?parseFloat(s):NaN}
+// Lautschrift: macht typische Rechtschreibfehler gleich (ph/f, ck/k, z/s, v/w, ie/i, Dehnungs-h, Doppelbuchstaben, Umlaute …)
+function phon(s){return norm(s).replace(/[td]sch/g,'S').replace(/sch/g,'S').replace(/ph/g,'f').replace(/th/g,'t').replace(/dt/g,'t').replace(/ck/g,'k').replace(/qu/g,'kv')
+ .replace(/tz/g,'s').replace(/z/g,'s').replace(/x/g,'ks').replace(/c/g,'k').replace(/w/g,'v').replace(/v/g,'f').replace(/y/g,'i').replace(/ie/g,'i')
+ .replace(/ae/g,'e').replace(/oe/g,'o').replace(/ue/g,'u').replace(/ai/g,'ei').replace(/ay/g,'ei').replace(/([aeiou])h(?![aeiou])/g,'$1').replace(/(.)\1+/g,'$1').replace(/^h/,'')}
+const tolFor=n=>n<=3?0:n<=5?1:n<=8?2:3;
+let KNOWN=null;
+function known(){if(KNOWN)return KNOWN;const all=[];
+ const add=list=>list.split('|').forEach(a=>{if(isNaN(parseNum(a)))all.push(phon(a))});
+ QUIZ.forEach(q=>add(q[2]));FLAGS.forEach(f=>add(f[0]));OUTLINES.forEach(o=>add(o[0]));BUILDINGS.forEach(b=>add(b[0]));
+ return KNOWN=[...new Set(all)].filter(Boolean)}
 function check(round,input){
  if(round.num!==undefined){const v=parseNum(input);return !isNaN(v)&&Math.abs(v-round.num)<1e-6}
- const v=norm(input);if(!v)return false;
- return round.accept.some(a=>{const t=norm(a);if(!t)return false;if(v===t)return true;
-  const tol=t.length>=9?2:t.length>=5?1:0;return tol>0&&lev(v,t)<=tol})
+ const raw=norm(input);if(!raw)return false;
+ const acc=round.accept.map(norm).filter(Boolean),accP=round.accept.map(phon).filter(Boolean);
+ if(acc.includes(raw))return true;
+ const n=parseNum(input);if(!isNaN(n))return accP.some(a=>parseNum(a)===n);
+ const v=phon(input);if(accP.includes(v))return true;
+ // ganze Antwort im Satz enthalten, z. B. "der eiffelturm in paris"
+ if(accP.some(a=>a.length>=5&&v.includes(a)))return true;
+ const dist=Math.min(...accP.map(a=>lev(v,a)));
+ const best=accP.find(a=>lev(v,a)===dist);
+ if(dist>tolFor(best.length))return false;
+ // nicht durchgehen lassen, wenn die Eingabe eher eine andere bekannte Antwort ist (z. B. Island statt Irland)
+ return !known().some(k=>!accP.includes(k)&&lev(v,k)<dist)&&!known().some(k=>!accP.includes(k)&&k===v);
 }
 
 /* ================= Aufgaben erzeugen ================= */
