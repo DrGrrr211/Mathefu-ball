@@ -72,6 +72,7 @@ textarea{width:100%;min-height:180px;font:16px/1.5 Barlow,sans-serif;padding:10p
 #duel .a{color:var(--t1)}#duel .b{color:var(--t2)}
 #duel .vs{background:var(--ink);color:#fff;border-radius:.6cqh;padding:0 .6cqw;font-size:1.8cqh}
 #qtext{font:800 4.4cqh/1.12 "Barlow Condensed",sans-serif;display:flex;gap:1.4cqw;align-items:center}
+#qtext .pic{height:20cqh!important}
 #qtext .flag{height:11cqh;flex:none;border-radius:.6cqh;box-shadow:0 0 0 .2cqh #0003}
 #qans{font:700 2.8cqh Barlow,sans-serif;color:#4b5b50}
 #qans b{color:var(--ink)}
@@ -102,7 +103,7 @@ textarea{width:100%;min-height:180px;font:16px/1.5 Barlow,sans-serif;padding:10p
 .pick button{font-size:19px;padding:14px 8px;min-height:56px;border-radius:14px}
 .pick button.taken{opacity:.45}
 #phone .q{font:800 28px/1.12 "Barlow Condensed",sans-serif;margin:6px 0 12px}
-#phone .q svg{display:block;width:100%;max-width:260px;height:auto;margin:6px 0 0;border-radius:6px;box-shadow:0 0 0 2px #0002}
+#phone .q svg{display:block;width:100%;max-width:260px;max-height:42vh;height:auto;margin:6px 0 0;border-radius:6px;box-shadow:0 0 0 2px #0002}
 #phone .cat{font-size:14px;font-weight:700;color:#5a6a5f}
 #ansform{display:flex;gap:8px}
 #ans{flex:1;font:700 24px Barlow,sans-serif;padding:10px 12px;border-radius:12px;border:3px solid #cfd8cf;min-height:56px;width:100%}
@@ -145,6 +146,8 @@ textarea{width:100%;min-height:180px;font:16px/1.5 Barlow,sans-serif;padding:10p
     <label><input type="checkbox" id="c_math" checked> Kopfrechnen (Stufe 1–3 gemischt)</label>
     <label><input type="checkbox" id="c_quiz" checked> Allgemeinwissen (Geographie, Politik, Wissen, Sport)</label>
     <label><input type="checkbox" id="c_flag" checked> Flaggen</label>
+    <label><input type="checkbox" id="c_shape" checked> Länderumrisse</label>
+    <label><input type="checkbox" id="c_build" checked> Berühmte Bauwerke</label>
     <label><input type="checkbox" id="c_anime" checked> Anime</label>
     <label><input type="checkbox" id="c_sport" checked> Sportaufgaben</label>
    </div>
@@ -298,6 +301,8 @@ function makeMath(){const lv=pick([1,1,1,2,2,2,2,3,3,3]);const [q,a]=pick(MATH[l
 
 function flagSVG(code){
  const W=300,H=200;let b='';
+ if(/^o:\d+$/.test(code)){const o=OUTLINES[+code.slice(2)];return o?`<svg class="flag pic" viewBox="0 0 300 200"><rect width="300" height="200" fill="#e6eef6"/><path d="${o[1]}" fill="#22352a"/></svg>`:''}
+ if(/^b:\d+$/.test(code)){const o=BUILDINGS[+code.slice(2)];return o?`<svg class="flag pic" viewBox="0 0 200 200"><rect width="200" height="200" fill="#e6eef6"/>${o[1]}</svg>`:''}
  const stripes=(dir,list)=>{const parts=list.split(',').map(s=>{const [c,w]=s.split('*');return{c,w:+(w||1)}});const tot=parts.reduce((s,p)=>s+p.w,0);let o=0;
   return parts.map(p=>{const sz=(dir==='h'?H:W)*p.w/tot;const r=dir==='h'?`<rect x="0" y="${o}" width="${W}" height="${sz+.5}" fill="${p.c}"/>`:`<rect x="${o}" y="0" width="${sz+.5}" height="${H}" fill="${p.c}"/>`;o+=sz;return r}).join('')};
  const star=(cx,cy,r,f,rot=0)=>{let p=[];for(let i=0;i<10;i++){const rr=i%2?r*.382:r,a=Math.PI/5*i-Math.PI/2+rot;p.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1))}return`<polygon points="${p.join(' ')}" fill="${f}"/>`};
@@ -328,7 +333,7 @@ function teacher(){
 
  const fresh=()=>({id:'mfb-'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6),phase:'setup',names:[],
   teams:[{name:'Team 1',players:[],score:0},{name:'Team 2',players:[],score:0}],ball:0,round:null,n:0,used:{},plays:{},lastKind:'',
-  cats:{math:true,quiz:true,flag:true,anime:true,sport:true},qrMini:false});
+  cats:{math:true,quiz:true,flag:true,shape:true,build:true,anime:true,sport:true},qrMini:false});
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
  try{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old&&old.id&&old.teams)S=old}catch(e){}
  const hadGame=S&&S.phase!=='setup'&&S.teams[0].players.length;
@@ -357,14 +362,14 @@ function teacher(){
   $('teamsCard').hidden=!any;$('catsCard').hidden=!any;
   [0,1].forEach(t=>{$('tn'+t).value=S.teams[t].name;
    $('tl'+t).innerHTML=S.teams[t].players.map((p,i)=>`<span class="chip">${esc(p)} <button data-t="${t}" data-i="${i}" aria-label="${esc(p)} ins andere Team">⇄</button></span>`).join('')+`<div class="muted" style="color:#fff;margin-top:6px">${S.teams[t].players.length} Spieler</div>`});
-  for(const k in S.cats)$('c_'+k).checked=S.cats[k];
+  for(const k in S.cats)if($('c_'+k))$('c_'+k).checked=S.cats[k];
  }
  document.querySelector('#teamsCard .teams').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
   const t=+b.dataset.t,i=+b.dataset.i;const [p]=S.teams[t].players.splice(i,1);S.teams[1-t].players.push(p);
   for(const [,x] of conns)if(x.name===p){x.name=null}
   save();renderTeams();broadcast()});
  [0,1].forEach(t=>$('tn'+t).addEventListener('input',e=>{S.teams[t].name=e.target.value.slice(0,24)||('Team '+(t+1));save();broadcast()}));
- ['math','quiz','flag','anime','sport'].forEach(k=>$('c_'+k).addEventListener('change',e=>{S.cats[k]=e.target.checked;save()}));
+ ['math','quiz','flag','shape','build','anime','sport'].forEach(k=>$('c_'+k).addEventListener('change',e=>{S.cats[k]=e.target.checked;save()}));
  renderTeams();
  $('startBtn').onclick=()=>{if(!S.teams[0].players.length||!S.teams[1].players.length)return;if(S.phase==='setup')S.phase='play';save();showGame()};
 
@@ -415,6 +420,8 @@ function teacher(){
   if(c.math)kinds.push(...Array(10).fill('math'));
   if(c.quiz)kinds.push(...Array(5).fill('quiz'));
   if(c.flag)kinds.push(...Array(2).fill('flag'));
+  if(c.shape!==false)kinds.push(...Array(2).fill('shape'));
+  if(c.build!==false)kinds.push(...Array(2).fill('build'));
   if(c.anime)kinds.push(...Array(2).fill('anime'));
   if(c.sport&&S.lastKind!=='sport')kinds.push(...Array(2).fill('sport'));
   if(!kinds.length)kinds.push('math');
@@ -424,6 +431,8 @@ function teacher(){
   if(kind==='math')r=makeMath();
   else if(kind==='quiz')r=fromPool(QUIZ.filter(q=>q[0]!=='Anime'),'q',q=>({kind:'quiz',cat:q[0],q:q[1],accept:q[2].split('|'),answer:q[2].split('|')[0]}));
   else if(kind==='anime')r=fromPool(QUIZ.filter(q=>q[0]==='Anime'),'a',q=>({kind:'quiz',cat:'Anime',q:q[1],accept:q[2].split('|'),answer:q[2].split('|')[0]}));
+  else if(kind==='shape')r=fromPool(OUTLINES,'o',o=>({kind:'quiz',cat:'Länderumriss',q:'Welches Land hat diesen Umriss?',flag:'o:'+OUTLINES.indexOf(o),accept:o[0].split('|'),answer:o[0].split('|')[0]}));
+  else if(kind==='build')r=fromPool(BUILDINGS,'b',o=>({kind:'quiz',cat:'Bauwerke',q:'Wie heißt dieses Bauwerk?',flag:'b:'+BUILDINGS.indexOf(o),accept:o[0].split('|'),answer:o[0].split('|')[0]}));
   else if(kind==='flag')r=fromPool(FLAGS,'f',f=>({kind:'quiz',cat:'Flaggen',q:'Zu welchem Land gehört diese Flagge?',flag:f[1],accept:f[0].split('|'),answer:f[0].split('|')[0]}));
   else{const n=pick([1,1,2]);r={kind:'sport',cat:'Sportaufgabe',q:pick(SPORT),answer:'',size:n};}
   const maxK=Math.max(1,Math.min(4,S.teams[0].players.length,S.teams[1].players.length));

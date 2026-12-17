@@ -1,0 +1,13 @@
+const w=require('world-atlas/countries-50m.json');const tj=require('topojson-client');const d3=require('d3-geo');
+const L={'Italy':'Italien','Germany':'Deutschland','France':'Frankreich','Spain':'Spanien','United Kingdom':'Großbritannien|England|Vereinigtes Königreich|UK','Japan':'Japan','Australia':'Australien','Brazil':'Brasilien','United States of America':'USA|Vereinigte Staaten|Amerika','India':'Indien','Chile':'Chile','Egypt':'Ägypten','Norway':'Norwegen','Greece':'Griechenland','Mexico':'Mexiko','Canada':'Kanada','China':'China','Russia':'Russland','Turkey':'Türkei','Ireland':'Irland','Iceland':'Island','New Zealand':'Neuseeland','Madagascar':'Madagaskar','South Africa':'Südafrika','Argentina':'Argentinien','Switzerland':'Schweiz','Austria':'Österreich','Poland':'Polen','Portugal':'Portugal','Ukraine':'Ukraine','Sweden':'Schweden','Denmark':'Dänemark','Netherlands':'Niederlande|Holland','Cuba':'Kuba','Sri Lanka':'Sri Lanka','Vietnam':'Vietnam','South Korea':'Südkorea|Korea','Finland':'Finnland','Croatia':'Kroatien','Saudi Arabia':'Saudi-Arabien'};
+const w2=require('world-atlas/countries-110m.json');const fc2=tj.feature(w2,w2.objects.countries);const fc=tj.feature(w,w.objects.countries);const out=[];
+for(const f of fc.features){const de=L[f.properties.name];if(!de)continue;
+ let polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+ const area=p=>d3.geoArea({type:'Polygon',coordinates:p});
+ polys.sort((a,b)=>area(b)-area(a));const c0=d3.geoCentroid({type:'Polygon',coordinates:polys[0]});
+ const big=area(polys[0]);
+ polys=polys.filter(p=>d3.geoDistance(d3.geoCentroid({type:'Polygon',coordinates:p}),c0)<0.2&&area(p)>big*(f.properties.name==='Portugal'?0.05:0.002));
+ const g={type:'MultiPolygon',coordinates:polys};const c=d3.geoCentroid(g);
+ const proj=d3.geoAzimuthalEqualArea().rotate([-c[0],-c[1]]).fitExtent([[6,6],[294,194]],g);
+ let path=d3.geoPath(proj).digits(0)(g);if(path.length>9000){const f2=fc2.features.find(x=>x.properties.name===f.properties.name);if(f2){let p2=f2.geometry.type==='Polygon'?[f2.geometry.coordinates]:f2.geometry.coordinates;p2=p2.filter(p=>d3.geoDistance(d3.geoCentroid({type:'Polygon',coordinates:p}),c0)<0.2);const g2={type:'MultiPolygon',coordinates:p2};const pr2=d3.geoAzimuthalEqualArea().rotate([-c[0],-c[1]]).fitExtent([[6,6],[294,194]],g2);path=d3.geoPath(pr2).digits(0)(g2)}}out.push([de,path]);console.error(de,path.length)}
+require('fs').writeFileSync('/home/user/mfb/src/outlines.js','// Länderumrisse (Natural Earth 1:50m über world-atlas, gemeinfrei)\nconst OUTLINES='+JSON.stringify(out).replace(/\],\[/g,'],\n[')+';\n');
